@@ -1,4 +1,4 @@
-// UTAU OTO Template Generator v0.08 — calculation engine. No audio analysis.
+// UTAU OTO Template Generator v0.09 — calculation engine. No audio analysis.
 // Source definitions are copied unchanged from UTAU Reclist Generator v0.44.
 (function(root){
 'use strict';
@@ -240,25 +240,36 @@ function parseOto(text){const rows=[],other=[],lineSequence=[];for(const line of
 function existingAdjust(parsed,options){
  const B=60000/options.bpm,mode=options.type,opts={overlap:'auto',changeOffset:true,changeConsonant:true,changeCutoff:true,changeOverlap:false,...options};
  const result=[],issues=[];
- for(const e of parsed.rows){const s=e.alias.replace(/^[-*]\s*/,'').replace(/^[aiueonN]\s+/,'').replace(/[0-9]+$/,'');const group=groupOf(s);const kind=/^b[ぁ-ゖァ-ヺ]/.test(e.alias)?'bx':/^[-]\s+/.test(e.alias)?'start':/^[aiueonN]\s+R/.test(e.alias)?'r':/^[aiueonN]\s+[a-z]+$/i.test(e.alias)?'vc':/^[aiueonN]\s+/.test(e.alias)?'vcv':'cv';
+ // v0.09: Use the preview categories as the independent adjustment scope.
+ const selectedKinds=new Set(opts.kinds??['cv','start','vcv','vc','r']);
+ for(const e of parsed.rows){const alias=e.alias.replace(/_?[A-G][#b]?\d+$/,'');const s=alias.replace(/^[-*]\s*/,'').replace(/^[aiueonN]\s+/,'').replace(/[0-9]+$/,'');const group=groupOf(s);const kind=/^b[ぁ-ゖァ-ヺ]/.test(alias)?'bx':/^[-]\s+/.test(alias)?'start':/^[aiueonN]\s+R/.test(alias)?'r':/^[aiueonN]\s+[a-z]+$/i.test(alias)?'vc':/^[aiueonN]\s+/.test(alias)?'vcv':'cv';
  const p=e.offset+e.pre;
  let pre=e.pre,con=e.consonant-e.pre,right=-e.cutoff-e.pre;
- if(kind==='bx'){issues.push(`跳过 bX：${e.alias}（请使用 bX 派生功能）`);result.push({...e});continue;}
+ if(kind==='bx'){issues.push(`跳过 bX：${e.alias}（请使用 bX 派生功能）`);result.push({...e,kind,unchanged:true});continue;}
+ // v0.09: Strip pitch suffix for identification only; unselected lines retain original text.
+ if(!selectedKinds.has(kind)){result.push({...e,kind,unchanged:true});continue;}
  if(kind==='r'){pre=.4*B;con=.4*B;right=.7*B;}
- else if(kind==='vc'){pre=160;con=30;right=['k','t','p','g','d','b'].includes(e.alias.split(' ').at(-1))?50:75;}
+ else if(kind==='vc'){pre=160;con=30;right=['k','t','p','g','d','b'].includes(alias.split(' ').at(-1))?50:75;}
  else if(kind==='start'){pre=140;con=(mode==='VCV'?.25:mode==='RENTAN_FU'?.25:.2)*B;right=(mode==='VCV'?.65:mode==='RENTAN_FU'?.9:.6)*B;}
  else if(kind==='vcv'){pre=.5*B;con=.25*B;right=.65*B;}
  else if(group){pre=((mode==='RENTAN_JUTSU'||mode==='CVVC')?GROUP_OFFSET_SHORT:GROUP_OFFSET_CV)[group]||60;con=(mode==='CV'?.5:mode==='RENTAN_FU'?.25:.2)*B;right=(mode==='CV'?1.5:mode==='RENTAN_FU'?.9:.6)*B;}
- else{issues.push(`无法判断 ${e.alias}，保持原参数`);result.push({...e});continue;}
- let offset=opts.changeOffset?p-pre:e.offset;
- let finalPre=p-offset; // Preserve absolute preutterance even when Offset stays unchanged.
- let consonant=opts.changeConsonant?finalPre+con:e.consonant;
- let cutoff=opts.changeCutoff?-(finalPre+right):e.cutoff;
- let ov=opts.changeOverlap? (opts.overlap==='start'?-offset:opts.overlap==='offset'?0:overlap(finalPre,e.alias,kind,s)):e.overlap;
- result.push({...e,offset:round(offset),pre:round(finalPre),consonant:round(consonant),cutoff:round(cutoff),overlap:round(ov),kind,p});
+ else{issues.push(`无法判断 ${e.alias}，保持原参数`);result.push({...e,kind,unchanged:true});continue;}
+ // v0.09: Retain input precision (at least 0.1 ms) for linked positions.
+ const digits=Math.max(1,...[e.offset,e.pre,e.consonant,e.cutoff,e.overlap].map(v=>(String(v).split('.')[1]||'').length));
+ const scale=10**Math.min(digits,12),precise=v=>Math.round((v+Number.EPSILON)*scale)/scale;
+ if(!opts.changeOffset&&!opts.changeConsonant&&!opts.changeCutoff&&!opts.changeOverlap){result.push({...e,kind,unchanged:true});continue;}
+ const offset=opts.changeOffset?precise(p-pre):e.offset;
+ const shift=precise(e.offset-offset),finalPre=precise(p-offset);
+ // Unchecked relative lines move numerically with Offset to keep their absolute positions.
+ const consonant=opts.changeConsonant?precise(finalPre+con):precise(e.consonant+shift);
+ const cutoff=opts.changeCutoff?precise(-(finalPre+right)):e.cutoff<0?precise(e.cutoff-shift):e.cutoff;
+ // A held negative Cutoff cannot be represented once Offset reaches/passes that right boundary.
+ if(!opts.changeCutoff&&e.cutoff<0&&cutoff>=0){issues.push(`跳过 ${e.alias}：新 Offset 到达或超过保留的右线`);result.push({...e,kind,unchanged:true});continue;}
+ const ov=opts.changeOverlap?(opts.overlap==='start'?-offset:opts.overlap==='offset'?0:precise(overlap(finalPre,alias,kind,s))):precise(e.overlap+shift);
+ result.push({...e,offset,pre:finalPre,consonant,cutoff,overlap:ov,kind,p});
  }
  return {entries:result,issues,lineSequence:parsed.lineSequence};
 }
-function otoText(entries,lineSequence=null){if(lineSequence){return lineSequence.map(part=>part.raw!==undefined?part.raw:(()=>{const e=entries[part.entryIndex];return `${e.wav}=${e.alias},${fmt(e.offset)},${fmt(e.consonant)},${fmt(e.cutoff)},${fmt(e.pre)},${fmt(e.overlap)}${e.tail||''}`;})()).join('\r\n');}return entries.map(e=>`${e.wav}=${e.alias},${fmt(e.offset)},${fmt(e.consonant)},${fmt(e.cutoff)},${fmt(e.pre)},${fmt(e.overlap)}${e.tail||''}`).join('\r\n')+'\r\n';}
+function otoText(entries,lineSequence=null){if(lineSequence){return lineSequence.map(part=>part.raw!==undefined?part.raw:(()=>{const e=entries[part.entryIndex];return e.unchanged?e.original:`${e.wav}=${e.alias},${e.offset},${e.consonant},${e.cutoff},${e.pre},${e.overlap}${e.tail||''}`;})()).join('\r\n');}return entries.map(e=>`${e.wav}=${e.alias},${fmt(e.offset)},${fmt(e.consonant)},${fmt(e.cutoff)},${fmt(e.pre)},${fmt(e.overlap)}${e.tail||''}`).join('\r\n')+'\r\n';}
 root.OTOEngine={parseReclist,parseBgm,typeFromFilename,detectBpm,generate,parseOto,existingAdjust,otoText,ALL,HIGH,LOW,NASAL_COMMON,NASAL_LOW,groupOf,parseTokens,fmt,overlap};
 })(typeof globalThis!=='undefined'?globalThis:window);

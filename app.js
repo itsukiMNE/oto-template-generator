@@ -65,6 +65,8 @@ const lowContainer=document.createElement('div');$('cvvcVcGroups').append(lowCon
 renderGroups(lowContainer,[{name:'cvvcLow',title:'低优先度（可选）',items:E.LOW,checked:[]}]);
 renderGroups($('nasalGroups'),[{name:'nasal',title:'常用拨音',items:E.NASAL_COMMON,checked:E.NASAL_COMMON},{name:'nasal',title:'低优先度拨音',items:E.NASAL_LOW,checked:[]}]);
 function chosen(name){return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value);}
+// v0.09: Scope selection is independent of the preview filter.
+$('allAdjustKinds').addEventListener('click',()=>{const cs=[...document.querySelectorAll('input[name="adjustKind"]')],all=cs.every(x=>x.checked);cs.forEach(x=>x.checked=!all);});
 function render(){const tbody=$('previewRows');tbody.innerHTML='';const entries=results?.entries||[],kind=$('filter').value,search=$('search').value.trim().toLowerCase();const shown=entries.filter(e=>(kind==='all'||kind===e.kind)&&(!search||e.alias.toLowerCase().includes(search)));for(const e of shown.slice(0,500)){const tr=document.createElement('tr');for(const val of [e.alias,e.wav,e.offset,e.consonant,e.cutoff,e.pre,e.overlap]){const td=document.createElement('td');td.textContent=String(val);tr.append(td);}tbody.append(tr);}if(!shown.length)tbody.innerHTML='<tr><td colspan="7">暂无对应条目。</td></tr>';
  $('shownCount').textContent=results?`显示 ${Math.min(500,shown.length)} / ${shown.length} 条筛选结果（完整导出 ${entries.length} 条）`:'';
  $('stats').innerHTML='';if(results){for(const [name,n] of Object.entries(results.counts||{'total':entries.length})){if(!n)continue;const stat=document.createElement('div');stat.className='stat';stat.innerHTML=`<strong>${n}</strong>${name}`;$('stats').append(stat);}}
@@ -79,12 +81,14 @@ $('generate').addEventListener('click',()=>{try{
   results=E.generate(reclist,bgm,{duplicate:$('duplicates').value,vcGroups:reclist.type==='CVVC'?chosen('cvvcLow'):chosen('vc'),nasalGroups:chosen('nasal'),generateR:$('r').checked,generateU2:$('u2').checked,overlap:$('overlap').value});
  }else{
   if(!files.oto)throw Error('请先导入已有 oto.ini');const type=$('type').value||'CV',bpm=Number($('manualBpm').value);if(!(bpm>0))throw Error('BPM 必须大于零');
-  const original=E.parseOto(files.oto);results=E.existingAdjust(original,{type,bpm,changeOffset:$('changeOffset').checked,changeConsonant:$('changeConsonant').checked,changeCutoff:$('changeCutoff').checked,changeOverlap:$('changeOverlap').checked,overlap:$('existingOverlap').value});results.counts={total:results.entries.length};
+  const original=E.parseOto(files.oto);results=E.existingAdjust(original,{type,bpm,kinds:chosen('adjustKind'),changeOffset:$('changeOffset').checked,changeConsonant:$('changeConsonant').checked,changeCutoff:$('changeCutoff').checked,changeOverlap:$('changeOverlap').checked,overlap:$('existingOverlap').value});results.counts={total:results.entries.length};
  }
  render();$('previewRows').scrollTop=0;
  }catch(e){results=null;render();$('fileInfo').textContent='无法生成：'+e.message;}});
 $('reset').addEventListener('click',()=>{for(const x of document.querySelectorAll('input[name="vc"]'))x.checked=E.HIGH.includes(x.value)&&!($('type').value==='VCV'&&['n','m'].includes(x.value));
-for(const x of document.querySelectorAll('input[name="cvvcLow"]'))x.checked=false;for(const x of document.querySelectorAll('input[name="nasal"]'))x.checked=E.NASAL_COMMON.includes(x.value);$('duplicates').value='1';$('overlap').value='auto';$('r').checked=$('u2').checked=true;results=null;render();});
+for(const x of document.querySelectorAll('input[name="cvvcLow"]'))x.checked=false;for(const x of document.querySelectorAll('input[name="nasal"]'))x.checked=E.NASAL_COMMON.includes(x.value);$('duplicates').value='1';$('overlap').value='auto';$('r').checked=$('u2').checked=true;
+// v0.09: Reset adjustment scope to all groups.
+for(const x of document.querySelectorAll('input[name="adjustKind"]'))x.checked=true;results=null;render();});
 function currentText(){return E.otoText(results.entries,results.lineSequence);}
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentText());$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制完整 OTO',1300);}catch(e){alert('复制失败，请使用下载功能。');}});
 $('download').addEventListener('click',()=>{if(!results)return;const txt=currentText();let bytes;if($('encoding').value==='cp932'){
