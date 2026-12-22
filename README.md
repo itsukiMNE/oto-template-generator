@@ -1,10 +1,17 @@
-# UTAU OTO Template Generator v0.09
+# UTAU OTO Template Generator v0.10
 
 by itsukiMNE
 
 **推荐使用最新版网页版：** https://itsukimne.github.io/oto-template-generator/
 
 可以直接在浏览器中使用，不必下载安装。需要离线使用时，可下载源码 ZIP，解压后将全部文件保留在同一文件夹，打开 `index.html`。所有文件均在浏览器本地处理。
+
+## 配套工具（测试中）
+
+以下工具均由 itsukiMNE 制作，可以配合本工具使用：
+
+- [UTAU Reclist Generator](https://itsukimne.github.io/utau-reclist-generator/)：生成录音表 TXT。
+- [UTAU BGM Generator](https://itsukimne.github.io/utau-bgm-generator/)：生成录音 BGM 和时间配置 TXT。
 
 ## 工具简介
 
@@ -37,14 +44,7 @@ VC 音素每种 Alias 只切出一个，未录制的音素不会凭空生成。�
 - 下载不会主动覆盖本机文件；使用前建议备份既有的 `oto.ini`。
 - 支持 UTF-8 和 CP932（日文 ANSI）输出；包含不支持 CP932 的字符时，请改用 UTF-8。
 
-## v0.09 修订
+## v0.10 修订
 
-- 整理已有 OTO 时，未勾选重算的切线保持绝对位置。
-- 增加按音素类型选择调整范围，未选中的条目保持原样。
-- 兼容常见音阶后缀，仅用于内部识别，不改变原 Alias。
-
-## v0.08 修订
-
-- CVVC 的高、中优先度 VC 音素改为固定生成，仅低优先度可选。
-- 网页「VC 子音」改为「VC 音素」。
-- README 优先推荐网页版；开发时间预设不再放在公开说明中。
+- 修正 HY 行「ひ」的 VC 音素与 VCV 拨音标记识别，不影响 H 行。
+- 在网页与 README 中增加两个测试中的配套工具链接。
