@@ -1,4 +1,4 @@
-// UTAU OTO Template Generator v0.09 — calculation engine. No audio analysis.
+// UTAU OTO Template Generator v0.10 — calculation engine. No audio analysis.
 // Source definitions are copied unchanged from UTAU Reclist Generator v0.44.
 (function(root){
 'use strict';
@@ -32,6 +32,8 @@ const soundKeys = Object.keys(SOUNDS).sort((a,b)=>b.length-a.length);
 // v0.06: Keep な行 (N) separate from the moraic nasal ん.
 function groupOf(s){return s==='ん'?'MORAIC_N':groupMap.get(s)|| (VOWEL_SET.has(s)?'VOWEL':null);}
 function consonantOf(s){const g=groupOf(s);return g==='MORAIC_N'?'n':g==='VOWEL'?null:g?.toLowerCase()||null;}
+// v0.10: ひ is HY only when it appears in a ひゃ-row; ordinary H-row ひ remains H.
+function rowConsonantOf(s,sounds){return s==='ひ'&&sounds.some(x=>['ひゃ','ひゅ','ひぇ','ひょ'].includes(x))?'hy':consonantOf(s);}
 function vowelOf(s){return s==='ん'?'n':SOUNDS[s]?.vowel?.toLowerCase()||null;}
 function parseTokens(s){let v=s.replace(/^_+/,''),out=[];while(v){const found=soundKeys.find(k=>v.startsWith(k));if(!found)throw Error(`未知假名：${v.slice(0,12)}（来源 ${s}）`);out.push(found);v=v.slice(found.length);}return out;}
 function normalizeNumberedName(s){return s.replace(/^\d+(?=_)/,'');}
@@ -192,7 +194,7 @@ function generate(reclist,bgm,options={}){
    }else if(t==='VCV'){
      if(i===0){push(makeEntry(wav,'- '+s,'start',s,p,140,.25*B,.65*B,opts,row.raw));}
      else if(s==='ん'){
-       const prev=vowelOf(ss[i-1]);const next=ss[i+1];const following=next?consonantOf(next):null;
+       const prev=vowelOf(ss[i-1]);const next=ss[i+1];const following=next?rowConsonantOf(next,ss):null;
        let marker=following===null?'2':following==='n'?'':following;
        if(!next)marker='';
        if(marker&&!['2'].includes(marker)&&!nasalEnabled.has(marker))continue;
@@ -205,7 +207,7 @@ function generate(reclist,bgm,options={}){
   // VC: one candidate per alias, in original reclist order. Do not apply duplicate count.
   if(['VCV','CVVC','RENTAN_JUTSU'].includes(t)&&!row.spaced){
    for(let i=1;i<ss.length;i++){
-    const prev=vowelOf(ss[i-1]),next=ss[i],c=consonantOf(next);
+    const prev=vowelOf(ss[i-1]),next=ss[i],c=rowConsonantOf(next,ss);
     // v0.04: ん can generate VCV 'n ん', but never VC 'n n'.
     if(next==='ん'||!prev||!c||!vcEnabled.has(c))continue;
     const alias=`${prev} ${c}`;
