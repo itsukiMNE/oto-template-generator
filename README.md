@@ -1,4 +1,4 @@
-# UTAU OTO Template Generator v0.10
+# UTAU OTO Template Generator v0.11
 
 by itsukiMNE
 
@@ -44,7 +44,8 @@ VC 音素每种 Alias 只切出一个，未录制的音素不会凭空生成。�
 - 下载不会主动覆盖本机文件；使用前建议备份既有的 `oto.ini`。
 - 支持 UTF-8 和 CP932（日文 ANSI）输出；包含不支持 CP932 的字符时，请改用 UTF-8。
 
-## v0.10 修订
+## v0.11 修订
 
-- 修正 HY 行「ひ」的 VC 音素与 VCV 拨音标记识别，不影响 H 行。
-- 在网页与 README 中增加两个测试中的配套工具链接。
+- 增加中文、日语、英语界面，可切换并记忆语言，覆盖动态提示、警告和统计信息。
+- 日语和英语原音设定参数名称与 setParam 用语统一。
+- 生成算法、Alias 和导出逻辑保持不变。

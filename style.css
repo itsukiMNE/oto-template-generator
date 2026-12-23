@@ -2,3 +2,12 @@
 
 /* v0.08: Non-interactive CVVC high/medium VC phonemes. */
 .fixed-vc{display:inline-block;border:1px solid var(--line);border-radius:7px;background:#f0f4f9;padding:5px 9px;min-width:60px;color:var(--muted)}
+
+
+/* v0.11: Language selector follows Reclist Generator's pill-style radios. */
+.language-switcher{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.language-switcher label{cursor:pointer;position:relative}
+.language-switcher input{position:absolute;opacity:0;width:1px;height:1px}
+.language-switcher span{display:block;padding:7px 10px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:12px;white-space:nowrap}
+.language-switcher input:checked+span{background:var(--accent);color:#fff}
+.language-switcher input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
