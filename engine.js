@@ -1,4 +1,4 @@
-// UTAU OTO Template Generator v0.10 — calculation engine. No audio analysis.
+// UTAU OTO Template Generator v0.12 — calculation engine. No audio analysis.
 // Source definitions are copied unchanged from UTAU Reclist Generator v0.44.
 (function(root){
 'use strict';
@@ -32,8 +32,20 @@ const soundKeys = Object.keys(SOUNDS).sort((a,b)=>b.length-a.length);
 // v0.06: Keep な行 (N) separate from the moraic nasal ん.
 function groupOf(s){return s==='ん'?'MORAIC_N':groupMap.get(s)|| (VOWEL_SET.has(s)?'VOWEL':null);}
 function consonantOf(s){const g=groupOf(s);return g==='MORAIC_N'?'n':g==='VOWEL'?null:g?.toLowerCase()||null;}
-// v0.10: ひ is HY only when it appears in a ひゃ-row; ordinary H-row ひ remains H.
-function rowConsonantOf(s,sounds){return s==='ひ'&&sounds.some(x=>['ひゃ','ひゅ','ひぇ','ひょ'].includes(x))?'hy':consonantOf(s);}
+// v0.12: Shared i-mora helpers are contextual only in the eight consonant+y groups.
+const yoonHelpers=new Map();
+for(const [id,g] of Object.entries(GROUPS)){
+ if(!/^[A-Z]Y$/.test(id))continue;
+ for(const helper of g.sequence||[]){
+  if(g.cv.includes(helper)||vowelOf(helper)!=='i')continue;
+  const ordinary=consonantOf(helper);
+  if(ordinary&&ordinary!==id.toLowerCase())yoonHelpers.set(helper,{group:id.toLowerCase(),ordinary,cv:g.cv});
+ }
+}
+function rowConsonantOf(s,sounds){
+ const y=yoonHelpers.get(s);
+ return y&&sounds.some(x=>y.cv.includes(x))?y.group:consonantOf(s);
+}
 function vowelOf(s){return s==='ん'?'n':SOUNDS[s]?.vowel?.toLowerCase()||null;}
 function parseTokens(s){let v=s.replace(/^_+/,''),out=[];while(v){const found=soundKeys.find(k=>v.startsWith(k));if(!found)throw Error(`未知假名：${v.slice(0,12)}（来源 ${s}）`);out.push(found);v=v.slice(found.length);}return out;}
 function normalizeNumberedName(s){return s.replace(/^\d+(?=_)/,'');}
@@ -150,7 +162,13 @@ function generate(reclist,bgm,options={}){
  const vcEnabled = reclist.type==='CVVC'?new Set([...ALL.filter(x=>!LOW.includes(x)),...opts.vcGroups.filter(x=>LOW.includes(x))]):new Set(opts.vcGroups);
  const nasalEnabled=new Set(opts.nasalGroups);
  const seenVC=new Set();
+ // v0.12: Only supplement yoon groups actually present in the reclist.
+ const recordedYoon=new Set([...yoonHelpers.values()].filter(y=>reclist.rows.some(row=>row.sounds.some(s=>y.cv.includes(s)))).map(y=>y.group));
+ const vcFallback=new Map(),nasalFallback=new Map();
  const push=(e)=>{if(e)lines.push(e);};
+ const remember=(map,e)=>{if(e&&!map.has(e.alias))map.set(e.alias,e);};
+ // Use the existing VC timing formula for both native and fallback aliases.
+ const makeVC=(wav,prev,next,c,i,source)=>makeEntry(wav,`${prev} ${c}`,'vc',next,base+i*B-.2*B,160,30,['k','t','p','g','d','b'].includes(c)?50:75,opts,source);
  for(const row of reclist.rows){
   const ss=row.sounds,t=reclist.type,wav=row.filename,shortRow=ss.some(s=>SHORT_U.has(s));
   // v0.05: The exact ふゅ/てゅ/でゅ trio is ordinary CV, never sentence-initial - CV.
@@ -195,6 +213,12 @@ function generate(reclist,bgm,options={}){
      if(i===0){push(makeEntry(wav,'- '+s,'start',s,p,140,.25*B,.65*B,opts,row.raw));}
      else if(s==='ん'){
        const prev=vowelOf(ss[i-1]);const next=ss[i+1];const following=next?rowConsonantOf(next,ss):null;
+       // v0.12: A real i-ん-helper segment can fill a missing yoon nasal alias,
+       // independently of whether the ordinary nasal group itself is enabled.
+       const y=yoonHelpers.get(next);
+       if(prev==='i'&&y&&following===y.ordinary&&recordedYoon.has(y.group)&&nasalEnabled.has(y.group)){
+         remember(nasalFallback,makeEntry(wav,`i ん${y.group}`,'vcv',s,p,.5*B,.25*B,.65*B,opts,row.raw));
+       }
        let marker=following===null?'2':following==='n'?'':following;
        if(!next)marker='';
        if(marker&&!['2'].includes(marker)&&!nasalEnabled.has(marker))continue;
@@ -209,11 +233,16 @@ function generate(reclist,bgm,options={}){
    for(let i=1;i<ss.length;i++){
     const prev=vowelOf(ss[i-1]),next=ss[i],c=rowConsonantOf(next,ss);
     // v0.04: ん can generate VCV 'n ん', but never VC 'n n'.
-    if(next==='ん'||!prev||!c||!vcEnabled.has(c))continue;
+    if(next==='ん'||!prev||!c)continue;
+    // Collect ordinary i-mora transitions even if the ordinary VC is disabled.
+    const y=yoonHelpers.get(next);
+    if(y&&c===y.ordinary&&recordedYoon.has(y.group)&&vcEnabled.has(y.group)){
+      remember(vcFallback,makeVC(wav,prev,next,y.group,i,row.raw));
+    }
+    if(!vcEnabled.has(c))continue;
     const alias=`${prev} ${c}`;
     if(seenVC.has(alias))continue;
-    const nextP=base+i*B,vcP=nextP-.2*B,plosive=['k','t','p','g','d','b'].includes(c);
-    const e=makeEntry(wav,alias,'vc',next,vcP,160,30,plosive?50:75,opts,row.raw);
+    const e=makeVC(wav,prev,next,c,i,row.raw);
     if(e){seenVC.add(alias);vcLines.push(e);}
    }
   }
@@ -228,6 +257,11 @@ function generate(reclist,bgm,options={}){
    }
   }
  }
+ // v0.12: Native candidates always win, even if their recording occurs later.
+ // Fallbacks fill missing aliases once; native duplicate policy is unchanged.
+ const nativeNasals=new Set(lines.filter(e=>e.kind==='vcv').map(e=>e.originAlias));
+ for(const [alias,e] of nasalFallback)if(!nativeNasals.has(alias))lines.push(e);
+ for(const [alias,e] of vcFallback)if(!seenVC.has(alias)){seenVC.add(alias);vcLines.push(e);}
  // v0.02: The initial template contains no derived bX; create bX only after - X has been adjusted.
  // VC candidates are appended last, independently of the normal duplicate limit.
  const canonical=suffixDuplicate([...lines,...vcLines],opts.duplicate==='all'?Infinity:Number(opts.duplicate)||1,issues);

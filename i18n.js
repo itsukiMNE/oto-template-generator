@@ -4,9 +4,13 @@ const OTOI18n=(()=>{
 const dict={
   "Reclist TXT":["録音リスト TXT","Reclist TXT"],
   "Made with UTAU OTO Template Generator ·":["UTAU OTO Template Generator ·","Made with UTAU OTO Template Generator ·"],
-  "通过 Reclist 与 BGM 的时间信息创建 oto.ini 模板，或在保留先行线位置的前提下整理已有原音设定。所有处理均在本地浏览器进行。": [
-    "Reclist と BGM の時間情報から oto.ini テンプレートを作成したり、先行発声の位置を維持したまま既存の原音設定を調整したりできます。すべての処理はブラウザ内で行われます。",
-    "Create an oto.ini template from a reclist and BGM timing information, or adjust an existing OTO while preserving pre-utterance positions. All processing takes place locally in your browser."
+  "通过 Reclist 与 BGM 的时间信息创建 oto.ini 模板，或在保留先行线位置的前提下整理已有原音设定。": [
+    "Reclist と BGM の時間情報から oto.ini テンプレートを作成したり、先行発声の位置を維持したまま既存の原音設定を調整したりできます。",
+    "Create an oto.ini template from a reclist and BGM timing information, or adjust an existing OTO while preserving pre-utterance positions."
+  ],
+  "所有处理均在本地浏览器进行。": [
+    "すべての処理はブラウザ内で行われます。",
+    "All processing takes place locally in your browser."
   ],
   "Generate Template": [
     "テンプレート生成",
@@ -64,19 +68,19 @@ const dict={
     "メタデータ・ファイル名から自動認識",
     "Auto-detect from metadata / filename"
   ],
-  "CV（単独音）": [
+  "CV（单独音）": [
     "単独音（CV）",
     "CV"
   ],
-  "連単風": [
+  "连单风单独音": [
     "れんたん風単独音",
     "RenTanFu"
   ],
-  "連単術": [
+  "连单术": [
     "れんたんじゅつ",
     "RenTanJutsu"
   ],
-  "VCV（連続音）": [
+  "VCV（连续音）": [
     "連続音（VCV）",
     "VCV"
   ],
@@ -144,7 +148,7 @@ const dict={
     "VC 音素の選択",
     "VC Phoneme Selection"
   ],
-  "連単術和 VCV 可选择 VC 音素；CVVC 的高、中优先度固定生成，低优先度可选择。每种 VC Alias 仅切出一个。": [
+  "连单术和 VCV 可选择 VC 音素；CVVC 的高、中优先度固定生成，低优先度可选择。每种 VC Alias 仅切出一个。": [
     "れんたんじゅつ・連続音では VC 音素を選択できます。CVVC では優先度の高・中は必ず生成され、低は選択できます。各 VC エイリアスは 1 件のみ生成します。",
     "VC phonemes can be selected for RenTanJutsu and VCV. For CVVC, high- and medium-priority groups are always generated and the low-priority group is optional. Only one entry per VC alias is generated."
   ],
@@ -168,9 +172,9 @@ const dict={
     "通常の CV",
     "Regular CV"
   ],
-  "句首 - X": [
-    "語頭 - X",
-    "Initial CV - X"
+  "句首 - CV": [
+    "語頭 - CV",
+    "Initial CV"
   ],
   "语尾 R": [
     "語尾 R",
@@ -370,14 +374,15 @@ try{const saved=localStorage.getItem('utau_oto_template_lang');if(['zh','ja','en
 const zhLabels={'Generate Template':'生成模板','Adjust Existing OTO':'整理已有 OTO','Offset':'左线','Consonant':'子音线','Cutoff':'右线','Pre':'先行发声'};
 const t=(source)=>lang==='zh'?(Object.hasOwn(zhLabels,source)?zhLabels[source]:source):(Object.hasOwn(dict,source)?dict[source][lang==='ja'?0:1]:source);
 const pair=(ja,en)=>lang==='ja'?ja:en;
-const type=(value)=>t(({CV:'CV（単独音）',RENTAN_FU:'連単風',RENTAN_JUTSU:'連単術',VCV:'VCV（連続音）'})[value]||value);
-const stat=(key)=>({cv:t('普通 CV'),start:t('句首 - X'),vcv:'VCV',vc:'VC',r:t('语尾 R'),bx:'bX',total:lang==='zh'?'合计':pair('合計','Total')})[key]||key;
+const type=(value)=>t(({CV:'CV（单独音）',RENTAN_FU:'连单风单独音',RENTAN_JUTSU:'连单术',VCV:'VCV（连续音）'})[value]||value);
+const stat=(key)=>({cv:t('普通 CV'),start:t('句首 - CV'),vcv:'VCV',vc:'VC',r:t('语尾 R'),bx:'bX',total:lang==='zh'?'合计':pair('合計','Total')})[key]||key;
 // Translate only known engine/UI message patterns, never alias or WAV contents.
 function message(source){
+ // v0.12: Localize the detected type in Chinese as well as Japanese and English.
+ let m;
+ if(m=source.match(/^Reclist: (\S+) · (\d+) 个 WAV 项目$/))return lang==='zh'?`Reclist: ${type(m[1])} · ${m[2]} 个 WAV 项目`:pair(`録音リスト: ${type(m[1])} · WAV ${m[2]} 件`,`Reclist: ${type(m[1])} · ${m[2]} WAV entries`);
  if(lang==='zh')return source;
  if(Object.hasOwn(dict,source))return t(source);
- let m;
- if(m=source.match(/^Reclist: (\S+) · (\d+) 个 WAV 项目$/))return pair(`録音リスト: ${type(m[1])} · WAV ${m[2]} 件`,`Reclist: ${type(m[1])} · ${m[2]} WAV entries`);
  if(m=source.match(/^BGM BPM: (.*)$/))return 'BGM BPM: '+t(m[1]);
  if(m=source.match(/^BGM: (.*?) · Recording Start (.*?)s · Vocal Start (.*?)s · WAV 内首音 (.*?)ms$/))return pair(`BGM: ${m[1]} · 録音開始 ${m[2]}s · 発声開始 ${m[3]}s · WAV 内の最初の音 ${m[4]}ms`,`BGM: ${m[1]} · Recording Start ${m[2]}s · Vocal Start ${m[3]}s · First sound in WAV ${m[4]}ms`);
  if(m=source.match(/^已有 OTO · (\d+) 条 · 保留每条先行线绝对位置。$/))return pair(`既存の原音設定 · ${m[1]} 件 · 各先行発声の絶対位置を維持します。`,`Existing OTO · ${m[1]} entries · Absolute pre-utterance positions are preserved.`);
