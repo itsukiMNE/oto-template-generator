@@ -160,6 +160,10 @@ const dict={
     "通常の `a ん` と母音行の `a ん2` は必ず生成されます。他のエイリアスは個別に選択できます。",
     "Standard `a ん` and `a ん2` from vowel rows are always generated. Other aliases can be enabled individually."
   ],
+  "优先度排列参考《朝日新闻》语料的出现频率（Tamaoka & Makioka, 2004）及发音特征，部分组合为估计，仅供参考。": [
+    "優先度は朝日新聞のコーパスにおける出現頻度（Tamaoka & Makioka, 2004）と発音の特徴を参考にしています。一部の組み合わせは推定値に基づいており、あくまで目安です。",
+    "Priorities are based on occurrence frequencies in the Asahi Shimbun corpus (Tamaoka & Makioka, 2004) and phonetic characteristics. Some combinations are estimated; use as a guide only."
+  ],
   "每条 OTO 的先行线绝对位置（Offset + Preutterance）保持不变。未勾选重算的切线保持绝对位置。": [
     "各原音設定の先行発声の絶対位置（左ブランク + 先行発声）を維持します。再計算の対象外のパラメータも絶対位置を維持します。",
     "The absolute pre-utterance position (Left Blank + Pre-utterance) of each OTO entry is preserved. Unselected timing boundaries also retain their absolute positions."
@@ -300,9 +304,13 @@ const dict={
     "優先度：低（任意）",
     "Low Priority (Optional)"
   ],
-  "常用拨音": [
-    "よく使う撥音",
-    "Common Nasal Aliases"
+  "高优先度拨音": [
+    "優先度の高い撥音",
+    "High-priority Nasal Aliases"
+  ],
+  "中优先度拨音": [
+    "優先度が中程度の撥音",
+    "Medium-priority Nasal Aliases"
   ],
   "低优先度拨音": [
     "優先度の低い撥音",

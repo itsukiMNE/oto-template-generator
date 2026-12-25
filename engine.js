@@ -1,4 +1,4 @@
-// UTAU OTO Template Generator v0.12 — calculation engine. No audio analysis.
+// UTAU OTO Template Generator v0.13 — calculation engine. No audio analysis.
 // Source definitions are copied unchanged from UTAU Reclist Generator v0.44.
 (function(root){
 'use strict';
@@ -8,8 +8,11 @@ const HIGH=['k','t','p','s','sh','hy','n','m'];
 // v0.02: TY/DY are not selectable VC groups. Kana parsing stays unchanged.
 const LOW=['ky','gy','by','py','ry','ny','my','h'];
 const ALL=['k','t','p','s','sh','hy','n','m','g','d','b','z','j','ch','ts','f','r','v','y','w','ky','gy','by','py','ry','ny','my','h'];
-const NASAL_COMMON=['k','g','s','z','sh','t','d','ch','ts','j','m','r','y','w','b','p','f','v','hy'];
-const NASAL_LOW=['ky','gy','by','py','ry','ny','my','h'];
+// v0.13: VCV nasal priority reflects estimated frequency and phonetic distinctiveness.
+const NASAL_HIGH=['k','t','s','sh','g','d','j','b','r','ch','y'];
+const NASAL_MEDIUM=['p','m','z','ky','gy','ry','hy','f','ny'];
+const NASAL_LOW=['h','w','ts','v','by','py','my'];
+const NASAL_COMMON=[...NASAL_HIGH,...NASAL_MEDIUM];
 const VOWELS = {あ:'a',い:'i',う:'u',え:'e',お:'o',ん:'n'};
 const VOWEL_SET = new Set(['あ','い','う','え','お','を']);
 const SHORT_U = new Set(['ふゅ','てゅ','でゅ']);
@@ -307,5 +310,5 @@ function existingAdjust(parsed,options){
  return {entries:result,issues,lineSequence:parsed.lineSequence};
 }
 function otoText(entries,lineSequence=null){if(lineSequence){return lineSequence.map(part=>part.raw!==undefined?part.raw:(()=>{const e=entries[part.entryIndex];return e.unchanged?e.original:`${e.wav}=${e.alias},${e.offset},${e.consonant},${e.cutoff},${e.pre},${e.overlap}${e.tail||''}`;})()).join('\r\n');}return entries.map(e=>`${e.wav}=${e.alias},${fmt(e.offset)},${fmt(e.consonant)},${fmt(e.cutoff)},${fmt(e.pre)},${fmt(e.overlap)}${e.tail||''}`).join('\r\n')+'\r\n';}
-root.OTOEngine={parseReclist,parseBgm,typeFromFilename,detectBpm,generate,parseOto,existingAdjust,otoText,ALL,HIGH,LOW,NASAL_COMMON,NASAL_LOW,groupOf,parseTokens,fmt,overlap};
+root.OTOEngine={parseReclist,parseBgm,typeFromFilename,detectBpm,generate,parseOto,existingAdjust,otoText,ALL,HIGH,LOW,NASAL_HIGH,NASAL_MEDIUM,NASAL_COMMON,NASAL_LOW,groupOf,parseTokens,fmt,overlap};
 })(typeof globalThis!=='undefined'?globalThis:window);

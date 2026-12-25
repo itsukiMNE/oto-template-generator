@@ -71,7 +71,8 @@ for(const def of fixedCvvc){
 }
 const lowContainer=document.createElement('div');$('cvvcVcGroups').append(lowContainer);
 renderGroups(lowContainer,[{name:'cvvcLow',title:'低优先度（可选）',items:E.LOW,checked:[]}]);
-renderGroups($('nasalGroups'),[{name:'nasal',title:'常用拨音',items:E.NASAL_COMMON,checked:E.NASAL_COMMON},{name:'nasal',title:'低优先度拨音',items:E.NASAL_LOW,checked:[]}]);
+// v0.13: High and medium nasal groups are selected by default; low is optional.
+renderGroups($('nasalGroups'),[{name:'nasal',title:'高优先度拨音',items:E.NASAL_HIGH,checked:E.NASAL_HIGH},{name:'nasal',title:'中优先度拨音',items:E.NASAL_MEDIUM,checked:E.NASAL_MEDIUM},{name:'nasal',title:'低优先度拨音',items:E.NASAL_LOW,checked:[]}]);
 function chosen(name){return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x=>x.value);}
 // v0.09: Scope selection is independent of the preview filter.
 $('allAdjustKinds').addEventListener('click',()=>{const cs=[...document.querySelectorAll('input[name="adjustKind"]')],all=cs.every(x=>x.checked);cs.forEach(x=>x.checked=!all);});
